@@ -1,0 +1,820 @@
+[
+    {
+        "id": "4b14817b2938e435",
+        "type": "tab",
+        "label": "Velair AC",
+        "disabled": false,
+        "info": "Example tab for the **velair ac** node (`@jdaviso1/node-red-velair`): link nodes for other flows, and HTTP endpoints for phone shortcuts, scripts and browsers.\n\n### Setup\n1. Double-click the **Velair AC** node, then the pencil next to **AC unit**, and enter the AC's **IP address** and a name. Choose °C or °F there too.\n   **The AC must keep this address**: give it a static IP or a DHCP reservation in your router. If the address changes, commands could go to another device, or to a different AC, and look successful.\n2. Deploy. The node checks the AC once and shows e.g. *ready · OFF · cooling · 26°C (room 28°C)*, or *unreachable (…)*. Then click the **test** button next to *AC Get Status*. The *AC status* debug node (enable it first) shows the full status.\n\n### From other flows\nUse a **link out** node pointing at one of the link-in nodes on the left (not *link call*: these don't return a reply):\n\n| Link in | msg.payload |\n|---|---|\n| AC Power On / AC Power Off | (ignored) |\n| AC Set Mode | `cooling`, `heating`, `auto` or `fanonly` |\n| AC Set Temp | 16-31 °C (or 61-88 °F) |\n| AC Set Fan | 0-3 |\n| AC Night Mode | `on` / `off` |\n| AC Get Status | (ignored) |\n\nResults come out of the **AC Status** and **AC Error** link-out nodes on the right; link to them with **link in** nodes in your own flows.\n\n### HTTP endpoints\nReplace `<node-red>` with your Node-RED address, e.g. `192.168.0.10:1880`:\n\n| Request | Does |\n|---|---|\n| `GET  http://<node-red>/velair/ac/status` | read status (works in a browser) |\n| `POST http://<node-red>/velair/ac/power/on` | turn on (`/power/off` to turn off) |\n| `POST http://<node-red>/velair/ac/mode/cooling` | set mode |\n| `POST http://<node-red>/velair/ac/setpoint/24` | set temperature |\n| `POST http://<node-red>/velair/ac/fan/2` | set fan speed |\n| `POST http://<node-red>/velair/ac/night/on` | night mode on/off |\n\nReplies are JSON, always with `ok` (true/false) and a ready-to-show `summary`. HTTP status: 200 OK · 400 bad or disallowed command (nothing sent) · 502 AC unreachable, refused or not confirmed · 500 internal error · 504 no answer within 30 s. Every request gets an answer.\n\nNode-RED's HTTP endpoints have **no login** unless `httpNodeAuth` is set in settings.js. Only reach them from your own network or a VPN (e.g. Tailscale), never through port forwarding.\n\nWith more than one AC: copy this tab, give the copy's Velair AC node a new **AC unit** with the other AC's IP, and change the endpoint paths (e.g. `/velair/ac/` to `/velair/saloon/`) and the link node names.",
+        "env": []
+    },
+    {
+        "id": "48423671bc06b31c",
+        "type": "velair-unit",
+        "name": "My AC",
+        "host": "192.168.0.50",
+        "tempUnit": "C"
+    },
+    {
+        "id": "202402d9e16b004a",
+        "type": "comment",
+        "z": "4b14817b2938e435",
+        "name": "START HERE: double-click the Velair AC node and set its AC unit's IP address (see this tab's description)",
+        "info": "See the tab's description (Info sidebar with nothing selected) for the full documentation.",
+        "x": 400,
+        "y": 30,
+        "wires": []
+    },
+    {
+        "id": "4f6f01842cc39122",
+        "type": "link in",
+        "z": "4b14817b2938e435",
+        "name": "AC Power On",
+        "links": [],
+        "x": 135,
+        "y": 88,
+        "wires": [
+            [
+                "8b20c88415e94b56"
+            ]
+        ],
+        "info": "Turns the AC **on**. Any payload. Sends `topic \"power\"`, `payload \"on\"` to the Velair AC node."
+    },
+    {
+        "id": "4f302b5e45625792",
+        "type": "inject",
+        "z": "4b14817b2938e435",
+        "name": "test",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 130,
+        "y": 114,
+        "wires": [
+            [
+                "8b20c88415e94b56"
+            ]
+        ],
+        "info": "**Manual test button** for *AC Power On* (click the square on the left). Never fires on its own or on deploy."
+    },
+    {
+        "id": "8b20c88415e94b56",
+        "type": "change",
+        "z": "4b14817b2938e435",
+        "name": "AC Power On",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "power",
+                "tot": "str"
+            },
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "on",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 420,
+        "y": 100,
+        "wires": [
+            [
+                "98ea2568c51d941c"
+            ]
+        ],
+        "info": "Sets `msg.topic = \"power\"` and `msg.payload = \"on\"`, then passes the message to the **Velair AC** node."
+    },
+    {
+        "id": "5d1949bfe569c17f",
+        "type": "link in",
+        "z": "4b14817b2938e435",
+        "name": "AC Power Off",
+        "links": [],
+        "x": 135,
+        "y": 148,
+        "wires": [
+            [
+                "a229b75217eca704"
+            ]
+        ],
+        "info": "Turns the AC **off**. Any payload. Sends `topic \"power\"`, `payload \"off\"`."
+    },
+    {
+        "id": "d9714b4021745a1c",
+        "type": "inject",
+        "z": "4b14817b2938e435",
+        "name": "test",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 130,
+        "y": 174,
+        "wires": [
+            [
+                "a229b75217eca704"
+            ]
+        ],
+        "info": "**Manual test button** for *AC Power Off* (click the square on the left). Never fires on its own or on deploy."
+    },
+    {
+        "id": "a229b75217eca704",
+        "type": "change",
+        "z": "4b14817b2938e435",
+        "name": "AC Power Off",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "power",
+                "tot": "str"
+            },
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "off",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 420,
+        "y": 160,
+        "wires": [
+            [
+                "98ea2568c51d941c"
+            ]
+        ],
+        "info": "Sets `msg.topic = \"power\"` and `msg.payload = \"off\"`, then passes the message to the **Velair AC** node."
+    },
+    {
+        "id": "6ce3f756894d8c64",
+        "type": "link in",
+        "z": "4b14817b2938e435",
+        "name": "AC Set Mode",
+        "links": [],
+        "x": 135,
+        "y": 208,
+        "wires": [
+            [
+                "bdb34903b0a1885b"
+            ]
+        ],
+        "info": "Sets the **mode**. `msg.payload`: `cooling`, `heating`, `auto` or `fanonly`. Sends `topic \"mode\"`."
+    },
+    {
+        "id": "70e9f528e871cb4b",
+        "type": "inject",
+        "z": "4b14817b2938e435",
+        "name": "test: cooling",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "cooling",
+        "payloadType": "str",
+        "x": 130,
+        "y": 234,
+        "wires": [
+            [
+                "bdb34903b0a1885b"
+            ]
+        ],
+        "info": "**Manual test button** for *AC Set Mode* (click the square on the left). Sends the sample value `cooling`; double-click to change it. Never fires on its own or on deploy."
+    },
+    {
+        "id": "bdb34903b0a1885b",
+        "type": "change",
+        "z": "4b14817b2938e435",
+        "name": "AC Set Mode",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "mode",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 420,
+        "y": 220,
+        "wires": [
+            [
+                "98ea2568c51d941c"
+            ]
+        ],
+        "info": "Sets `msg.topic = \"mode\"`, then passes the message to the **Velair AC** node. `msg.payload` is passed through unchanged; it's the value for this action."
+    },
+    {
+        "id": "2682b219ae4b50a2",
+        "type": "link in",
+        "z": "4b14817b2938e435",
+        "name": "AC Set Temp",
+        "links": [],
+        "x": 135,
+        "y": 268,
+        "wires": [
+            [
+                "2cc790db4e9a4344"
+            ]
+        ],
+        "info": "Sets the **target temperature**. `msg.payload`: 16-31 (°C, rounded to whole degrees). Sends `topic \"setpoint\"`."
+    },
+    {
+        "id": "6c495e59bff8ab80",
+        "type": "inject",
+        "z": "4b14817b2938e435",
+        "name": "test: 24",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "24",
+        "payloadType": "num",
+        "x": 130,
+        "y": 294,
+        "wires": [
+            [
+                "2cc790db4e9a4344"
+            ]
+        ],
+        "info": "**Manual test button** for *AC Set Temp* (click the square on the left). Sends the sample value `24`; double-click to change it. Never fires on its own or on deploy."
+    },
+    {
+        "id": "2cc790db4e9a4344",
+        "type": "change",
+        "z": "4b14817b2938e435",
+        "name": "AC Set Temp",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "setpoint",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 420,
+        "y": 280,
+        "wires": [
+            [
+                "98ea2568c51d941c"
+            ]
+        ],
+        "info": "Sets `msg.topic = \"setpoint\"`, then passes the message to the **Velair AC** node. `msg.payload` is passed through unchanged; it's the value for this action."
+    },
+    {
+        "id": "44eee4c38eb8d330",
+        "type": "link in",
+        "z": "4b14817b2938e435",
+        "name": "AC Set Fan",
+        "links": [],
+        "x": 135,
+        "y": 328,
+        "wires": [
+            [
+                "21a16d70867244be"
+            ]
+        ],
+        "info": "Sets the **fan speed**. `msg.payload`: 0-3. Sends `topic \"fan\"`."
+    },
+    {
+        "id": "70e5825c8fe8439f",
+        "type": "inject",
+        "z": "4b14817b2938e435",
+        "name": "test: 2",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "2",
+        "payloadType": "num",
+        "x": 130,
+        "y": 354,
+        "wires": [
+            [
+                "21a16d70867244be"
+            ]
+        ],
+        "info": "**Manual test button** for *AC Set Fan* (click the square on the left). Sends the sample value `2`; double-click to change it. Never fires on its own or on deploy."
+    },
+    {
+        "id": "21a16d70867244be",
+        "type": "change",
+        "z": "4b14817b2938e435",
+        "name": "AC Set Fan",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "fan",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 420,
+        "y": 340,
+        "wires": [
+            [
+                "98ea2568c51d941c"
+            ]
+        ],
+        "info": "Sets `msg.topic = \"fan\"`, then passes the message to the **Velair AC** node. `msg.payload` is passed through unchanged; it's the value for this action."
+    },
+    {
+        "id": "64d63e71a429af27",
+        "type": "link in",
+        "z": "4b14817b2938e435",
+        "name": "AC Night Mode",
+        "links": [],
+        "x": 135,
+        "y": 388,
+        "wires": [
+            [
+                "8479dd9ec39f4a02"
+            ]
+        ],
+        "info": "Turns **night (quiet) mode** on or off. `msg.payload`: `on`/`off` (or true/false). Sends `topic \"night\"`."
+    },
+    {
+        "id": "64f18bf809001b0d",
+        "type": "inject",
+        "z": "4b14817b2938e435",
+        "name": "test: on",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "on",
+        "payloadType": "str",
+        "x": 130,
+        "y": 414,
+        "wires": [
+            [
+                "8479dd9ec39f4a02"
+            ]
+        ],
+        "info": "**Manual test button** for *AC Night Mode* (click the square on the left). Sends the sample value `on`; double-click to change it. Never fires on its own or on deploy."
+    },
+    {
+        "id": "8479dd9ec39f4a02",
+        "type": "change",
+        "z": "4b14817b2938e435",
+        "name": "AC Night Mode",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "night",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 420,
+        "y": 400,
+        "wires": [
+            [
+                "98ea2568c51d941c"
+            ]
+        ],
+        "info": "Sets `msg.topic = \"night\"`, then passes the message to the **Velair AC** node. `msg.payload` is passed through unchanged; it's the value for this action."
+    },
+    {
+        "id": "09a94993762843dc",
+        "type": "link in",
+        "z": "4b14817b2938e435",
+        "name": "AC Get Status",
+        "links": [],
+        "x": 135,
+        "y": 448,
+        "wires": [
+            [
+                "eabe9e8a00798bc7"
+            ]
+        ],
+        "info": "**Reads the status** without changing anything. Any payload. The result comes out of *AC Status*."
+    },
+    {
+        "id": "734a9b85fe0b9599",
+        "type": "inject",
+        "z": "4b14817b2938e435",
+        "name": "test",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 130,
+        "y": 474,
+        "wires": [
+            [
+                "eabe9e8a00798bc7"
+            ]
+        ],
+        "info": "**Manual test button** for *AC Get Status* (click the square on the left). Never fires on its own or on deploy."
+    },
+    {
+        "id": "eabe9e8a00798bc7",
+        "type": "change",
+        "z": "4b14817b2938e435",
+        "name": "AC Get Status",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "status",
+                "tot": "str"
+            },
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 420,
+        "y": 460,
+        "wires": [
+            [
+                "98ea2568c51d941c"
+            ]
+        ],
+        "info": "Sets `msg.topic = \"status\"` and `msg.payload = \"\"`, then passes the message to the **Velair AC** node."
+    },
+    {
+        "id": "93698fa0e107a51d",
+        "type": "http in",
+        "z": "4b14817b2938e435",
+        "name": "",
+        "url": "/velair/ac/status",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 190,
+        "y": 560,
+        "wires": [
+            [
+                "4bc182414c483a27"
+            ]
+        ],
+        "info": "`GET /velair/ac/status`: read the AC's status. Works in a browser. Goes to *HTTP → command* as `topic \"status\"`."
+    },
+    {
+        "id": "2aa316d470b30f9c",
+        "type": "http in",
+        "z": "4b14817b2938e435",
+        "name": "",
+        "url": "/velair/ac/:action/:value",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 200,
+        "y": 620,
+        "wires": [
+            [
+                "4bc182414c483a27"
+            ]
+        ],
+        "info": "`POST /velair/ac/:action/:value`: send a command, e.g. `POST .../power/on`, `.../mode/cooling`, `.../setpoint/24`, `.../fan/2`, `.../night/on`. *HTTP → command* turns `action`/`value` into `msg.topic`/`msg.payload`."
+    },
+    {
+        "id": "4bc182414c483a27",
+        "type": "function",
+        "z": "4b14817b2938e435",
+        "name": "HTTP → command",
+        "func": "// ============================================================================\n// Velair AC example · HTTP → COMMAND\n// ----------------------------------------------------------------------------\n// Turns a request from one of the two HTTP In nodes into a command for the\n// Velair AC node:\n//   GET  /velair/ac/status          -> topic \"status\"\n//   POST /velair/ac/:action/:value  -> topic = action, payload = value\n//        e.g. POST .../setpoint/24 -> topic \"setpoint\", payload \"24\"\n// The action and value aren't checked here; the Velair AC node does that,\n// and bad input is answered with a 400.\n//\n// It also starts a 30 s safety timer for the request. If nothing has answered\n// it by then (normally impossible: every command ends within 25 s), output 2\n// answers with HTTP 504, so a phone Shortcut is never left waiting.\n//\n// Output 1 -> Velair AC node: the command (msg.res travels with it, so the\n//             result can be returned to the caller by \"Make HTTP reply\")\n// Output 2 -> HTTP Response: the 504 safety-net reply\n// ============================================================================\n\nconst DEADLINE = 30000;\n// Express route parameters from the HTTP In node's URL pattern.\nconst params = (msg.req && msg.req.params) || {};\nif (params.action === undefined) {\n    // The status route has no parameters.\n    msg.topic = \"status\";\n    msg.payload = \"\";\n} else {\n    msg.topic = String(params.action);\n    msg.payload = params.value;\n}\n\n// msg.res is Node-RED's wrapper around the HTTP response; res._res is the\n// underlying response, whose headersSent flag says whether it was answered.\nconst res = msg.res;\nsetTimeout(() => {\n    if (res && res._res && !res._res.headersSent) {\n        node.warn(\"Velair AC: no reply within 30 s for \" + msg.topic + \"; answering 504\");\n        node.send([null, {\n            res: res, statusCode: 504, headers: { \"Content-Type\": \"application/json\" },\n            payload: { ok: false, error: \"no answer from the AC flow within 30 s\", summary: \"AC error: no answer within 30 s\" }\n        }]);\n    }\n}, DEADLINE);\n\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 460,
+        "y": 590,
+        "wires": [
+            [
+                "98ea2568c51d941c"
+            ],
+            [
+                "468fbb2540696939"
+            ]
+        ],
+        "outputLabels": [
+            "command",
+            "30 s safety reply"
+        ],
+        "info": "Turns an HTTP request into a command for the Velair AC node:\n- `GET /velair/ac/status` → `topic \"status\"`\n- `POST /velair/ac/:action/:value` → `topic = action`, `payload = value`\n\nIt also starts a 30 s timer. If the request still hasn't been answered by then, output 2 answers it with HTTP 504, so a phone Shortcut is never left waiting."
+    },
+    {
+        "id": "93dca0f0cb362882",
+        "type": "function",
+        "z": "4b14817b2938e435",
+        "name": "Make HTTP reply",
+        "func": "// ============================================================================\n// Velair AC example · MAKE HTTP REPLY\n// ----------------------------------------------------------------------------\n// Receives the Velair AC node's status output and the errors from\n// \"Error → payload\" and, for messages that came in through HTTP, builds the\n// JSON reply.\n//\n// Messages without msg.res (commands from link-ins and inject buttons) are\n// dropped here: they have no HTTP caller. So are messages whose request was\n// already answered (e.g. by the 30 s safety net), because answering twice\n// would make the HTTP Response node throw an error.\n//\n// Reply (always JSON, always with \"ok\" and a ready-to-show \"summary\"):\n//   status            -> 200 { ok: true, command, power, mode, setpoint, ..., summary }\n//   kind \"input\"      -> 400 { ok: false, error, summary }   bad/disallowed command\n//   kind \"device\"     -> 502 { ok: false, error, summary }   AC unreachable, refused,\n//                                                              not confirmed\n//                            (+ \"status\" = what the AC shows, for \"not confirmed\")\n//   kind \"internal\"   -> 500 { ok: false, error, summary }   bug\n// The large \"raw\" object (the unit's full status) is left out of HTTP replies.\n// ============================================================================\n\nif (!msg.res || (msg.res._res && msg.res._res.headersSent)) return null;\n\nconst p = msg.payload || {};\nif (p.error) {\n    msg.statusCode = p.kind === \"input\" ? 400 : p.kind === \"internal\" ? 500 : 502;\n    msg.payload = { ok: false, error: p.error, summary: \"AC error: \" + p.error };\n    if (p.status) {\n        msg.payload.status = Object.assign({}, p.status);\n        delete msg.payload.status.raw;\n    }\n} else {\n    msg.statusCode = 200;\n    msg.payload = Object.assign({ ok: true, command: msg.command || null }, p);\n    delete msg.payload.raw;\n}\n// Replace (not add to) msg.headers: this sets the reply's headers.\nmsg.headers = { \"Content-Type\": \"application/json\" };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1010,
+        "y": 560,
+        "wires": [
+            [
+                "468fbb2540696939"
+            ]
+        ],
+        "info": "Turns the Velair AC node's status, or an error from *Error → payload*, into the HTTP reply. Messages that didn't come from an HTTP request (no `msg.res`), or that were already answered, are dropped here.\n\n- status → 200, JSON status plus `ok: true` and `command` (the large `raw` object is left out)\n- error → 400 (`input`), 502 (`device`) or 500 (`internal`), JSON `{ ok: false, error, summary }`, plus `status` for \"not confirmed\" errors"
+    },
+    {
+        "id": "468fbb2540696939",
+        "type": "http response",
+        "z": "4b14817b2938e435",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 1190,
+        "y": 560,
+        "wires": [],
+        "info": "Sends the HTTP reply. Status code and headers come from `msg.statusCode` / `msg.headers`, set by *Make HTTP reply*, *Crash → HTTP 500* or the 504 safety net in *HTTP → command*."
+    },
+    {
+        "id": "54647e3bde5aaec8",
+        "type": "link out",
+        "z": "4b14817b2938e435",
+        "name": "AC Status",
+        "mode": "link",
+        "links": [],
+        "x": 1005,
+        "y": 260,
+        "wires": [],
+        "info": "**Results for other flows.** Every successful command or status read comes out here: `msg.payload` = `{ power, on, mode, setpoint, roomTemp, fan, night, alarms, wifiSignal, summary, serial, ip, firmware, raw }`, `msg.command` = what was confirmed (null for a status read). Pick it up with a **link in** node."
+    },
+    {
+        "id": "4310be70ea3adafa",
+        "type": "link out",
+        "z": "4b14817b2938e435",
+        "name": "AC Error",
+        "mode": "link",
+        "links": [],
+        "x": 1005,
+        "y": 400,
+        "wires": [],
+        "info": "**Errors for other flows.** `msg.payload` = `{ error, kind, topic, ... }`; kind `input` (bad or disallowed command, nothing sent), `device` (AC unreachable, refused or not confirmed) or `internal`. Pick it up with a **link in** node."
+    },
+    {
+        "id": "11ca28866accf3cb",
+        "type": "debug",
+        "z": "4b14817b2938e435",
+        "name": "AC status",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1020,
+        "y": 300,
+        "wires": [],
+        "info": "Shows each status message in the debug sidebar. Disabled by default; click its button to enable."
+    },
+    {
+        "id": "da10dbb61edde470",
+        "type": "debug",
+        "z": "4b14817b2938e435",
+        "name": "AC error",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1010,
+        "y": 440,
+        "wires": [],
+        "info": "Shows the error payload in the debug sidebar. Disabled by default: Node-RED already shows every error from the Velair AC node there. Click its button to enable."
+    },
+    {
+        "id": "2f2599646e1a9345",
+        "type": "function",
+        "z": "4b14817b2938e435",
+        "name": "Crash → HTTP 500",
+        "func": "// ============================================================================\n// Velair AC example · CRASH → HTTP 500  (safety net)\n// ----------------------------------------------------------------------------\n// The \"HTTP helpers\" Catch node sends a msg here when \"HTTP → command\" or\n// \"Make HTTP reply\" or \"Error → payload\" throws an exception (a bug). The caller gets an immediate\n// HTTP 500 instead of waiting for the 30 s safety-net 504.\n// Messages without an HTTP caller, or already answered, are dropped.\n// ============================================================================\n\nif (!msg.res || (msg.res._res && msg.res._res.headersSent)) return null;\n// The Catch node puts the exception in msg.error.\nconst text = \"internal error: \" + ((msg.error && msg.error.message) || \"unknown\");\nreturn {\n    res: msg.res, statusCode: 500, headers: { \"Content-Type\": \"application/json\" },\n    payload: { ok: false, error: text, summary: \"AC error: \" + text }\n};\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1000,
+        "y": 680,
+        "wires": [
+            [
+                "468fbb2540696939"
+            ]
+        ],
+        "info": "If one of the HTTP helper functions throws an exception, the *HTTP helpers* Catch node sends the message here and the caller gets HTTP 500 instead of waiting for the 504."
+    },
+    {
+        "id": "bfe454621c1fc6f3",
+        "type": "catch",
+        "z": "4b14817b2938e435",
+        "name": "HTTP helpers",
+        "scope": [
+            "4bc182414c483a27",
+            "93dca0f0cb362882",
+            "0a9f1ebae4fe5b25"
+        ],
+        "uncaught": false,
+        "x": 790,
+        "y": 680,
+        "wires": [
+            [
+                "2f2599646e1a9345"
+            ]
+        ],
+        "info": "Catches exceptions from the HTTP helper functions on this tab (*HTTP → command*, *Make HTTP reply*, *Error → payload*) and answers the caller with HTTP 500. AC errors from the Velair AC node go to the *AC errors* Catch node instead."
+    },
+    {
+        "id": "c1a8f7824c7cebc7",
+        "type": "comment",
+        "z": "4b14817b2938e435",
+        "name": "Commands from other flows: link to these",
+        "info": "",
+        "x": 190,
+        "y": 70,
+        "wires": []
+    },
+    {
+        "id": "98dd047117aa6189",
+        "type": "comment",
+        "z": "4b14817b2938e435",
+        "name": "HTTP endpoints (phone Shortcuts, scripts, browsers)",
+        "info": "",
+        "x": 230,
+        "y": 530,
+        "wires": []
+    },
+    {
+        "id": "e482700553693a24",
+        "type": "comment",
+        "z": "4b14817b2938e435",
+        "name": "Results for other flows: link from these",
+        "info": "",
+        "x": 1080,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "98ea2568c51d941c",
+        "type": "velair-ac",
+        "z": "4b14817b2938e435",
+        "name": "Velair AC",
+        "unit": "48423671bc06b31c",
+        "action": "topic",
+        "x": 700,
+        "y": 300,
+        "wires": [
+            [
+                "54647e3bde5aaec8",
+                "11ca28866accf3cb",
+                "93dca0f0cb362882"
+            ]
+        ],
+        "info": "Sends each command to the AC and outputs its status once the change is confirmed. **Double-click, then the pencil next to AC unit, to set the AC's IP address.** Errors go to the *AC errors* Catch node. See the node's help (Help sidebar)."
+    },
+    {
+        "id": "9c4500527651c91f",
+        "type": "catch",
+        "z": "4b14817b2938e435",
+        "name": "AC errors",
+        "scope": [
+            "98ea2568c51d941c"
+        ],
+        "uncaught": false,
+        "x": 690,
+        "y": 380,
+        "wires": [
+            [
+                "0a9f1ebae4fe5b25"
+            ]
+        ],
+        "info": "Receives every error from the Velair AC node: `msg.error.message` is the text and `msg.velairError.kind` says what went wrong. The original message (including `msg.res` for HTTP requests) comes with it."
+    },
+    {
+        "id": "0a9f1ebae4fe5b25",
+        "type": "function",
+        "z": "4b14817b2938e435",
+        "name": "Error → payload",
+        "func": "// ============================================================================\n// Velair AC example · ERROR → PAYLOAD\n// ----------------------------------------------------------------------------\n// The Velair AC node reports errors to Catch nodes, with the original message:\n//   msg.error.message   the error text, e.g. \"AC not reachable\"\n//   msg.velairError     { kind, topic, stage, attempts, detail, status, ... }\n//                       kind: \"input\"    bad or disallowed command, nothing sent\n//                             \"device\"   AC unreachable, refused, not confirmed\n//                             \"internal\" a bug\n//\n// This turns that into one simple payload, { error, kind, topic, ... }, for\n// \"Make HTTP reply\" and for flows linked to \"AC Error\". msg.res (the HTTP\n// request being answered) is left untouched.\n// ============================================================================\n\nconst info = msg.velairError || { kind: \"internal\" };\nconst payload = Object.assign({ error: (msg.error && msg.error.message) || \"unknown error\" }, info);\nif (payload.topic === undefined) payload.topic = msg.topic;\nmsg.payload = payload;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 860,
+        "y": 400,
+        "wires": [
+            [
+                "4310be70ea3adafa",
+                "da10dbb61edde470",
+                "93dca0f0cb362882"
+            ]
+        ],
+        "info": "Turns a caught error into `msg.payload = { error, kind, topic, ... }` for *AC Error* and *Make HTTP reply*."
+    }
+]

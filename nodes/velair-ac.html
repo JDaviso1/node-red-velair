@@ -1,0 +1,103 @@
+<script type="text/javascript">
+    // Editor side of the velair-ac node (runs in the browser, so plain ES5).
+    (function () {
+        // Action dropdown: value -> label. The values must match ACTIONS in
+        // velair-ac.js ("topic" means: take the action from msg.topic).
+        var ACTIONS = {
+            "topic": "from msg.topic",
+            "power-on": "Power on",
+            "power-off": "Power off",
+            "mode": "Set mode",
+            "setpoint": "Set temperature",
+            "fan": "Set fan",
+            "night": "Night mode",
+            "status": "Read status"
+        };
+        RED.nodes.registerType("velair-ac", {
+            category: "Velair",
+            color: "#9fd4e8",
+            defaults: {
+                name: { value: "" },
+                unit: { value: "", type: "velair-unit", required: true },
+                action: { value: "topic" }
+            },
+            inputs: 1,
+            outputs: 1,
+            icon: "velair.svg",
+            paletteLabel: "velair ac",
+            outputLabels: ["status"],
+            label: function () {
+                if (this.name) return this.name;
+                if (this.action && this.action !== "topic") return "AC: " + ACTIONS[this.action];
+                return "velair ac";
+            },
+            labelStyle: function () {
+                return this.name ? "node_label_italic" : "";
+            },
+            // Fill the Action dropdown when the edit dialog opens.
+            oneditprepare: function () {
+                var select = $("#node-input-action");
+                Object.keys(ACTIONS).forEach(function (k) {
+                    select.append($("<option></option>").val(k).text(ACTIONS[k]));
+                });
+                select.val(this.action || "topic");
+            }
+        });
+    })();
+</script>
+
+<script type="text/html" data-template-name="velair-ac">
+    <div class="form-row">
+        <label for="node-input-unit"><i class="fa fa-snowflake-o"></i> AC unit</label>
+        <input type="text" id="node-input-unit">
+    </div>
+    <div class="form-row">
+        <label for="node-input-action"><i class="fa fa-tasks"></i> Action</label>
+        <select id="node-input-action"></select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="optional">
+    </div>
+</script>
+
+<script type="text/html" data-help-name="velair-ac">
+    <p>Controls a UFLEX Velair air conditioner, or reads its status, and outputs the AC's status once the
+       change is confirmed.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt class="optional">topic <span class="property-type">string</span></dt>
+        <dd>When Action is <i>from msg.topic</i>: <code>power</code>, <code>mode</code>, <code>setpoint</code>,
+            <code>fan</code>, <code>night</code> or <code>status</code> (case-insensitive).</dd>
+        <dt class="optional">payload <span class="property-type">string | number | boolean</span></dt>
+        <dd>The value:
+            <ul>
+                <li><b>power</b>, <b>night</b>: <code>on</code>/<code>off</code>, <code>true</code>/<code>false</code>,
+                    <code>1</code>/<code>0</code>, <code>yes</code>/<code>no</code></li>
+                <li><b>mode</b>: <code>cooling</code>, <code>heating</code>, <code>auto</code>, <code>fanonly</code></li>
+                <li><b>setpoint</b>: 16–31 °C (or 61–88 °F), rounded to a whole degree</li>
+                <li><b>fan</b>: 0 auto, 1 minimum (the panel's moon key: the unit also raises the setpoint
+                    by up to 2 °C over two hours when cooling), 2 medium, 3 maximum</li>
+                <li><b>status</b>, <b>Power on/off</b>: ignored</li>
+            </ul>
+        </dd>
+    </dl>
+    <p>Fan and mode can only be changed while the AC is on (refused otherwise, nothing sent). Mode commands are
+       checked again after 5 seconds, because a unit that doesn't support a mode changes back.</p>
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd>The AC's status: <code>power</code>, <code>on</code>, <code>mode</code>, <code>setpoint</code>,
+            <code>roomTemp</code>, <code>fan</code>, <code>night</code>, <code>alarms</code>, <code>wifiSignal</code>,
+            <code>summary</code>, <code>serial</code>, <code>ip</code>, <code>firmware</code>, <code>raw</code>.</dd>
+        <dt>command <span class="property-type">string | null</span></dt>
+        <dd>What was confirmed, e.g. <code>setpoint 24°C</code>; <code>null</code> for a status read.</dd>
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd><code>status</code>.</dd>
+    </dl>
+    <p>All other message properties pass through, so <code>msg.res</code> from an <i>http in</i> node still works.</p>
+    <h3>Errors</h3>
+    <p>Errors are reported to <i>Catch</i> nodes with the original message, plus
+       <code>msg.velairError.kind</code>: <code>input</code> (bad command, nothing sent),
+       <code>device</code> (AC unreachable, refused or didn't apply it) or <code>internal</code>.</p>
+</script>

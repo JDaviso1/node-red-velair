@@ -1,0 +1,54 @@
+<script type="text/javascript">
+    // Editor side of the velair-unit config node (runs in the browser).
+    RED.nodes.registerType("velair-unit", {
+        category: "config",
+        defaults: {
+            name: { value: "" },
+            // Host name or IPv4, optional :port. Same pattern as HOST_RE in lib/unit.js.
+            host: { value: "", required: true, validate: RED.validators.regex(/^[A-Za-z0-9.\-]+(:\d+)?$/) },
+            tempUnit: { value: "C" } // "C" or "F"
+        },
+        label: function () {
+            return this.name || this.host || "Velair unit";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="velair-unit">
+    <div class="form-row">
+        <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-config-input-name" placeholder="e.g. Saloon">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-host"><i class="fa fa-globe"></i> IP address</label>
+        <input type="text" id="node-config-input-host" placeholder="e.g. 192.168.0.50">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-tempUnit"><i class="fa fa-thermometer-half"></i> Temperatures</label>
+        <select id="node-config-input-tempUnit">
+            <option value="C">°C</option>
+            <option value="F">°F</option>
+        </select>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="velair-unit">
+    <p>One UFLEX Velair air conditioner on the local network. Every <code>velair ac</code> node that uses this unit shares
+       one command queue, so the AC only ever gets one request at a time.</p>
+    <h3>Properties</h3>
+    <dl class="message-properties">
+        <dt>Name <span class="property-type">string</span></dt>
+        <dd>Shown in the status <code>summary</code> and on the nodes.</dd>
+        <dt>IP address <span class="property-type">string</span></dt>
+        <dd>The AC's address (or host name), optionally with <code>:port</code>.
+            <b>The AC must keep this address:</b> give it a static IP or a DHCP reservation in your router.
+            If the address changes, commands could go to another device, or to a <i>different AC</i>
+            (e.g. the saloon instead of a cabin) and look successful.</dd>
+        <dt>Temperatures <span class="property-type">°C | °F</span></dt>
+        <dd>Unit for setpoints you send and temperatures in the output. The AC itself works in whole °C;
+            °F values are converted and rounded.</dd>
+    </dl>
+    <h3>Details</h3>
+    <p>When deployed, the unit reads the AC's status once and shows the result on every node that uses it.
+       There is no background polling.</p>
+</script>

@@ -1,0 +1,48 @@
+{
+  "name": "@jdaviso1/node-red-velair",
+  "version": "0.1.0",
+  "description": "Node-RED nodes to control UFLEX Velair smart air conditioners over their local Wi-Fi API (unofficial)",
+  "keywords": [
+    "node-red",
+    "velair",
+    "uflex",
+    "air conditioner",
+    "marine",
+    "hvac"
+  ],
+  "author": "John Davison",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JDaviso1/node-red-velair.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JDaviso1/node-red-velair/issues"
+  },
+  "homepage": "https://github.com/JDaviso1/node-red-velair#readme",
+  "files": [
+    "nodes/",
+    "lib/",
+    "examples/*.json",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "node-red": {
+    "version": ">=3.0.0",
+    "nodes": {
+      "velair-unit": "nodes/velair-unit.js",
+      "velair-ac": "nodes/velair-ac.js"
+    }
+  },
+  "scripts": {
+    "test": "mocha \"test/**/*_spec.js\"",
+    "build:example": "node scripts/build-example.js"
+  },
+  "devDependencies": {
+    "mocha": "^11.8.0",
+    "node-red": "^4.1.18",
+    "node-red-node-test-helper": "^0.3.6"
+  }
+}
