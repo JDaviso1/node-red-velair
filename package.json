@@ -1,6 +1,6 @@
 {
   "name": "@jdaviso1/node-red-velair",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Node-RED nodes to control UFLEX Velair smart air conditioners over their local Wi-Fi API (unofficial)",
   "keywords": [
     "node-red",

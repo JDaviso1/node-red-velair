@@ -208,20 +208,21 @@ describe("unit: queue and state machine", function () {
         assert.strictEqual(calls().filter(c => c.startsWith("POST")).length, 1);
     });
 
-    it("AC off: fan and mode are refused without sending; setpoint still works", async function () {
-        await setup(); // the fake starts off (ps 0)
-        let e = await failure(unit.submit("fan", 3));
-        assert.strictEqual(e.message, "the AC is off: the fan can only be set while it's on");
+    it("AC off: mode is refused without sending; fan and setpoint work and the AC stays off", async function () {
+        await setup({ echoFor: t().settle + 100 }); // the fake starts off (ps 0)
+        const e = await failure(unit.submit("mode", "auto"));
+        assert.strictEqual(e.message, "the AC is off: turn it on before changing the mode");
         assert.strictEqual(e.kind, "input");
         assert.strictEqual(e.info.stage, "lookup");
-        e = await failure(unit.submit("mode", "auto"));
-        assert.strictEqual(e.message, "the AC is off: turn it on before changing the mode");
         assert.ok(!calls().some(c => c.startsWith("POST")), "nothing sent");
-        const { status } = await unit.submit("setpoint", 24);
-        assert.strictEqual(status.setpoint, 24);
-        assert.strictEqual(status.on, false);
-        ac.state.ps = 1;
-        assert.strictEqual((await unit.submit("fan", 3)).status.fan, 3);
+
+        let { status } = await unit.submit("fan", 3);
+        assert.deepStrictEqual([status.fan, status.on], [3, false]);
+        ({ status } = await unit.submit("fan", 1)); // the swapped value, while off
+        assert.deepStrictEqual([status.fan, status.raw.fs, status.on], [1, 2, false]);
+        ({ status } = await unit.submit("setpoint", 24));
+        assert.deepStrictEqual([status.setpoint, status.on], [24, false]);
+        assert.deepStrictEqual(ac.commands, ["set/fan value=3", "set/fan value=1", "set/setpoint p_temp=24"], "each sent once");
     });
 
     it("mode: read again after the recheck wait; a mode the unit drops is 'not confirmed'", async function () {

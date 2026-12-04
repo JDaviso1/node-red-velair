@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2
+- Fan commands are allowed while the AC is off. Tested on a real unit: fan 3 sent while off was kept, and the panel showed it when the AC was switched on. Mode commands are still refused while off, because they switch the AC on.
+
 ## 0.1.1
 - Fix: the output's `fan` was wrong for speeds 1 and 2. The AC's status reports them swapped (seen on Wi-Fi firmware 20.0.0: fan 1, the moon, reads back as 2); the node now swaps them back, so `fan` matches the commands and the wall panel. `raw.fs` keeps the AC's value.
 - Fix: fan and night commands were "confirmed" from the AC's echo of the written value. They are now checked 7 s after sending, once the AC shows its real value (about 8 s per command).

@@ -85,7 +85,7 @@ The node's **Action** setting chooses what it does:
 
 Topics and values are case-insensitive. An invalid value is refused with an error, and **nothing is sent to the AC**.
 
-**While the AC is off,** fan and mode commands are refused (nothing is sent): on the tested unit a mode change switches the AC on, and fan changes while off haven't been confirmed to work yet. Turn it on first. Setpoint changes work while it's off.
+**While the AC is off,** mode commands are refused (nothing is sent), because on the tested unit a mode change switches the AC on. Turn it on first. Fan and setpoint changes work while it's off, and are kept for when it's switched on.
 
 ### Fan speeds
 The values match the fan keys on the wall panel:
@@ -170,7 +170,7 @@ The node doesn't poll the AC: the status line shows the result of the latest com
 
 ## What happens when you send a command
 1. **Queue.** Commands to one AC run one at a time, in the order they arrive. Each must finish within **25 seconds** of arriving. At most 10 can wait; more are refused at once (`too many queued AC commands`): that usually means a flow is looping.
-2. **Look up.** The node reads the AC's status. If the unit would ignore the command (heating or cooling disabled, hotel mode limiting the setpoint, or a fan or mode change while the AC is off), it's refused here and nothing is sent.
+2. **Look up.** The node reads the AC's status. If the unit would ignore the command (heating or cooling disabled, hotel mode limiting the setpoint), or would switch on by surprise (a mode change while the AC is off), it's refused here and nothing is sent.
 3. **Send** the command.
 4. **Wait 2 seconds** for the AC to apply it, or **7 seconds for fan and night commands**: for a few seconds after a fan change the AC just repeats the value it was sent, before showing the real one.
 5. **Verify.** Read the status back. If it shows the new setting, the node outputs the status. If not, the command is resent once; if it still doesn't show, the node reports `… not confirmed: AC shows …`.
@@ -252,7 +252,7 @@ Each AC needs its own **velair-unit** configuration node. The simplest way:
 | `AC not reachable` / `unreachable (<IP>)` | Check the IP: open `http://<IP>/api/v/1/status` in a browser. Check the AC has power and is on Wi-Fi (try the Velair app). If the browser request hangs too, the Wi-Fi module may be stuck: switch the AC off at its breaker for a minute. |
 | `… not confirmed: AC shows …` | The AC received the command but didn't apply it. `msg.velairError.status` shows what it does show. Possible causes: the unit's own settings, the wall panel or the Velair app changing it at the same moment, or a value the unit doesn't support. |
 | `heating is disabled on this unit`, `cooling is disabled on this unit`, `hotel mode limits the setpoint to …` | The unit's own configuration doesn't allow it, so the node refuses instead of sending a command the AC would ignore. |
-| `the AC is off: …` | Fan and mode can only be changed while the AC is on. Send `power on` first. |
+| `the AC is off: …` | The mode can only be changed while the AC is on (a mode change would switch it on). Send `power on` first. |
 | `mode … not confirmed: AC changed back, …` | The unit doesn't support that mode (the tested Compact i16VSD doesn't do `fanonly`). |
 | The setpoint went up by itself | Fan speed `1` (the panel's moon key) raises it by up to 2 °C over two hours when cooling. Use another fan speed. |
 | `AC refused …` | The AC answered with `success: false`. Check the value is one the unit supports. |

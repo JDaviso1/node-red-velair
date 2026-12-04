@@ -63,7 +63,7 @@ Each command's effect was watched for up to 60 s after the command:
 | `set/setpoint` | applied and kept | applied and kept (unit stays off) |
 | `set/mode/auto`, `heating`, `cooling` | applied and kept | applied, and **switches the unit on** |
 | `set/mode/fanonly` | shown for ~2 s, then **back to the previous mode** | not tried |
-| `set/fan` | applied and kept (see the `fs` numbering above) | not tried yet |
+| `set/fan` | applied and kept (see the `fs` numbering above) | applied and kept; the panel shows it when the unit is switched on |
 
 Also:
 - The wall panel only switches between heating and cooling; it has no auto or fan-only mode (its AUTO key is a fan speed).
