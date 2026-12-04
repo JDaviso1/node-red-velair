@@ -36,6 +36,12 @@ describe("convert: decoding odd status values", function () {
         assert.strictEqual(s.summary, "Test AC: ON · cooling · 75°F (room ?)");
     });
 
+    it("fan: the status's 1 and 2 are swapped into the commands' numbering; raw keeps the AC's value", function () {
+        const fans = [0, 1, 2, 3, "2"].map(fs => decode(reply({ fs })).fan);
+        assert.deepStrictEqual(fans, [0, 2, 1, 3, 1]);
+        assert.strictEqual(decode(reply({ fs: 2 })).raw.fs, 2);
+    });
+
     it("numeric strings become numbers; non-array alarms become []; non-string ids are dropped", function () {
         const r = reply({ fs: "3", a: "E1" });
         r.setup.serial = 12345; r.sw = null; r.net = { ip: 7 };

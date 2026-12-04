@@ -37,19 +37,23 @@ A command reply looks like:
 | POST | `set/setpoint` | `p_temp=<whole °C>` | target temperature | yes |
 | POST | `set/mode/<mode>` | none | mode: `cooling`, `heating`, `auto`, `fanonly` | yes (the tested unit doesn't keep `fanonly`, see below) |
 | POST | `set/fan` | `value=0..3` | fan speed | yes |
-| POST | `set/feature/night` | `value=1` or `0` | night mode | not yet |
+| POST | `set/feature/night` | `value=1` or `0` | night mode (and the fan, see below) | yes |
 
 The setpoint range is 16–31 °C (per the manual). In hotel mode it is reported to be 16–24 °C when heating and 22–28 °C when cooling (not yet confirmed).
 
 ### Fan values
-Tested on the unit, matched with the wall panel's fan keys and the manual:
+Tested on the unit, matched with the wall panel's fan keys and the manual. **The status field `fs` doesn't use the same numbers as `set/fan`** (seen on Wi-Fi firmware 20.0.0):
 
-| `fs` | Panel key | Manual |
-|---|---|---|
-| 0 | AUTO | automatic: speed varies with the distance from the setpoint |
-| 1 | moon | minimum speed ("night"); the unit also shifts the setpoint by itself, +1 °C after 1 h and +1 °C after 2 h when cooling (−1 °C when heating); compressor at reduced power |
-| 2 | one fan | medium ("silent") |
-| 3 | two fans | maximum |
+| `set/fan` value | Panel key | `fs` in the status | Manual |
+|---|---|---|---|
+| 0 | AUTO | 0 | automatic: speed varies with the distance from the setpoint |
+| 1 | moon | **2** | minimum speed ("night"); the unit also shifts the setpoint by itself, +1 °C after 1 h and +1 °C after 2 h when cooling (−1 °C when heating); compressor at reduced power |
+| 2 | one fan | **1** | medium ("silent") |
+| 3 | two fans | 3 | maximum |
+
+**For the first few seconds after `set/fan`, the status just repeats the value written** (so `fs` 1 right after `set/fan` 1). About 3–5 s later it shows the value from the AC's controller (`fs` 2 for the moon). A read-back to check a fan command must wait for that.
+
+`set/feature/night` changes the fan too: night on → moon (`fs` 2), night off → AUTO (`fs` 0), not back to the previous speed. The fan setting is kept when the unit is switched off and on.
 
 ### Behavior seen on the tested unit
 Each command's effect was watched for up to 60 s after the command:
@@ -59,12 +63,11 @@ Each command's effect was watched for up to 60 s after the command:
 | `set/setpoint` | applied and kept | applied and kept (unit stays off) |
 | `set/mode/auto`, `heating`, `cooling` | applied and kept | applied, and **switches the unit on** |
 | `set/mode/fanonly` | shown for ~2 s, then **back to the previous mode** | not tried |
-| `set/fan` | applied and kept | shown for ~2 s, then **dropped** (back to 1) |
+| `set/fan` | applied and kept (see the `fs` numbering above) | not tried yet |
 
 Also:
 - The wall panel only switches between heating and cooling; it has no auto or fan-only mode (its AUTO key is a fan speed).
 - Right after `power/on` or `power/off`, the status briefly shows `wm` = `2`, which isn't a documented mode; a few seconds later it shows the real mode again.
-- Switching the unit off sets `fs` to 1 by itself (seen twice in a row, from 2 both times).
 - No field shows whether the compressor or heater is running: with the unit heating (panel sun symbol on, warm air at the vents), `cp`, `ccv`, `cci` and `heatingResistance` stayed 0 and nothing else changed except `cfglwm`, which follows `wm`.
 - `fr` was 7 while on and 0 while off.
 
@@ -96,8 +99,8 @@ Top level:
 | `wm` | working mode: `0` heating, `1` cooling, `3` dehumidification, `4` fan only, `5` auto (`2` seen for a moment after power on/off) | heating, cooling and auto confirmed |
 | `sp` | setpoint, whole °C | confirmed |
 | `t` | room temperature, **whole °C, rounded** (the wall panel shows tenths; the API doesn't). Measured in the unit, so it can read warm | confirmed |
-| `fs` | fan speed: 0 auto, 1 minimum, 2 medium, 3 maximum (see above) | confirmed |
-| `nm` | night mode, `0`/`1` | not yet confirmed |
+| `fs` | fan speed: 0 auto, **2 minimum (moon), 1 medium**, 3 maximum; not the `set/fan` numbering (see above) | confirmed |
+| `nm` | night mode, `0`/`1` | confirmed |
 | `fr` | flap rotation (`7` seen while on, `0` while off) | not yet confirmed |
 | `a` | alarms (array; always empty so far, so the format of an entry is unknown). The manual lists the panel's alarm codes: E1 room probe, E2 no communication between panel and main board, E3 seawater probe, E4 condenser probe, F2 low seawater temperature or flow, F3 high pressure, F4 low pressure (refrigerant leak), F5 fan motor, F6 no communication between main board and inverter | manual |
 | `heatingDisabled`, `coolingDisabled` | `1` = the unit is configured not to heat / cool, and ignores those commands | not yet confirmed |

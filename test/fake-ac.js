@@ -21,6 +21,13 @@
 //   revertAfter: ms     default 200
 //   powerGlitch: ms     after power on/off, report wm 2 (not a mode) for ms,
 //                       as the real unit does for a moment
+//   echoFor: ms         after a fan or night command, keep reporting the
+//                       old-looking fs for ms (the written fan value, or the
+//                       previous fs for night), as the real unit does for ~3-5 s
+//
+// Like the real unit (Wi-Fi firmware 20.0.0), state.fs uses the status's
+// numbering: set/fan 1 (moon) -> fs 2, set/fan 2 (one fan) -> fs 1. Night on
+// sets the fan to the moon (fs 2), night off to AUTO (fs 0).
 "use strict";
 
 const http = require("http");
@@ -31,6 +38,7 @@ const DEFAULT_STATE = {
     wifi_signal: -58, uptime: 1000
 };
 const MODES = { heating: 0, cooling: 1, fanonly: 4, auto: 5 };
+const FAN_SWAP = { 0: 0, 1: 2, 2: 1, 3: 3 };
 
 class FakeAC {
     constructor(opts) {
@@ -51,6 +59,8 @@ class FakeAC {
         this.powerGlitch = opts.powerGlitch || 0;
         this.pendingRevert = null;   // { wm, at }: a mode change the unit will drop
         this.glitchUntil = 0;        // Date.now() until which status shows wm 2
+        this.echoFor = opts.echoFor || 0;
+        this.echo = null;            // { fs, until }: fs to report instead of the real one
         this.requests = [];
         this.sockets = new Set();
         this.server = http.createServer((req, res) => this.handle(req, res));
@@ -113,6 +123,7 @@ class FakeAC {
             if (req.method === "GET" && path === "status") {
                 const shown = Object.assign({}, this.state);
                 if (Date.now() < this.glitchUntil) shown.wm = 2;
+                if (this.echo && Date.now() < this.echo.until) shown.fs = this.echo.fs;
                 return send(this.reply({
                     net: { ip: "192.168.0.50", sub: "255.255.255.0", gw: "192.168.0.1", dhcp: 1 },
                     RESULT: shown
@@ -134,6 +145,10 @@ class FakeAC {
 
     apply(path, change) {
         const before = this.state.wm;
+        if (this.echoFor && (path === "set/fan" || path === "set/feature/night")) {
+            const shownFs = path === "set/fan" ? FAN_SWAP[change.fs] : this.state.fs;
+            this.echo = { fs: shownFs, until: Date.now() + this.echoFor };
+        }
         Object.assign(this.state, change);
         if (path.startsWith("power/") && this.powerGlitch) this.glitchUntil = Date.now() + this.powerGlitch;
         const m = /^set\/mode\/(\w+)$/.exec(path);
@@ -160,8 +175,8 @@ class FakeAC {
             return { wm };
         }
         if (path === "set/setpoint") return { sp: Number(form.p_temp) };
-        if (path === "set/fan") return { fs: Number(form.value) };
-        if (path === "set/feature/night") return { nm: Number(form.value) };
+        if (path === "set/fan") return { fs: FAN_SWAP[Number(form.value)] };
+        if (path === "set/feature/night") return { nm: Number(form.value), fs: Number(form.value) === 1 ? 2 : 0 };
         return undefined;
     }
 

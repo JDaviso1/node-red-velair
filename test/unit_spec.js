@@ -58,7 +58,7 @@ describe("unit: queue and state machine", function () {
         assert.deepStrictEqual(calls(), ["GET status"]);
         assert.deepStrictEqual(
             [status.power, status.on, status.mode, status.setpoint, status.roomTemp, status.fan, status.night],
-            ["off", false, "cooling", 26, 28, 2, false]);
+            ["off", false, "cooling", 26, 28, 1, false]); // the AC's fs 2 is fan 1 (moon)
         assert.strictEqual(status.summary, "Test AC: OFF · cooling · 26°C (room 28°C)");
         assert.strictEqual(status.firmware, "20.0.0");
         assert.strictEqual(command, null);
@@ -84,6 +84,7 @@ describe("unit: queue and state machine", function () {
             ["setpoint", "24", "set/setpoint", "p_temp=24", s => s.sp === 24],
             ["setpoint", 23.6, "set/setpoint", "p_temp=24", s => s.sp === 24],
             ["fan", 0, "set/fan", "value=0", s => s.fs === 0, { ps: 1 }],
+            ["fan", 1, "set/fan", "value=1", s => s.fs === 2, { ps: 1 }], // status numbering swaps 1 and 2
             ["night", "on", "set/feature/night", "value=1", s => s.nm === 1]
         ];
         for (const [topic, payload, path, body, check, state] of cases) {
@@ -247,6 +248,38 @@ describe("unit: queue and state machine", function () {
         assert.strictEqual(status.raw.wm, 2);
         // a plain status read still shows what the AC says
         assert.strictEqual((await unit.submit("status")).status.mode, "unknown(2)");
+    });
+
+    it("fan: checked after the slow settle, in the commands' numbering; the echo causes no resend", async function () {
+        // The fake echoes the written value for longer than the normal settle
+        // time but less than the slow one, like the real unit.
+        await setup({ state: { ps: 1 }, echoFor: t().settle + 100 });
+        for (const f of [0, 1, 2, 3]) {
+            ac.requests.length = 0;
+            const r = await timed(unit.submit("fan", f));
+            assert.ifError(r.err);
+            assert.strictEqual(r.result.status.fan, f, "output fan " + f);
+            assert.strictEqual(r.result.status.raw.fs, { 0: 0, 1: 2, 2: 1, 3: 3 }[f], "raw keeps the AC's value");
+            assert.deepStrictEqual(ac.commands, ["set/fan value=" + f], "sent once");
+            assert.ok(r.ms >= t().slowSettle - 5, "waited for the slow settle");
+        }
+    });
+
+    it("fan: a change the AC doesn't make is resent once, then reported in the commands' numbering", async function () {
+        await setup({ state: { ps: 1, fs: 1 }, ignore: 99 }); // fs 1 = fan 2 (one fan)
+        const e = await failure(unit.submit("fan", 3));
+        assert.strictEqual(e.message, "fan 3 not confirmed: AC shows fan=2");
+        assert.strictEqual(e.info.status.fan, 2);
+        assert.strictEqual(ac.commands.length, 2);
+    });
+
+    it("night: on moves the fan to 1 (moon), off to 0 (AUTO); the returned status shows it", async function () {
+        await setup({ state: { ps: 1, fs: 1 }, echoFor: t().settle + 100 });
+        let { status } = await unit.submit("night", "on");
+        assert.deepStrictEqual([status.night, status.fan], [true, 1]);
+        ({ status } = await unit.submit("night", "off"));
+        assert.deepStrictEqual([status.night, status.fan], [false, 0]);
+        assert.strictEqual(ac.commands.length, 2, "no resends");
     });
 
     it("R12 simultaneous commands run one at a time, in order, and all succeed", async function () {

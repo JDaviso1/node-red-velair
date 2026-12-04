@@ -77,13 +77,16 @@
                 <li><b>mode</b>: <code>cooling</code>, <code>heating</code>, <code>auto</code>, <code>fanonly</code></li>
                 <li><b>setpoint</b>: 16–31 °C (or 61–88 °F), rounded to a whole degree</li>
                 <li><b>fan</b>: 0 auto, 1 minimum (the panel's moon key: the unit also raises the setpoint
-                    by up to 2 °C over two hours when cooling), 2 medium, 3 maximum</li>
+                    by up to 2 °C over two hours when cooling), 2 medium, 3 maximum. The output's
+                    <code>fan</code> uses the same numbers.</li>
+                <li><b>night</b>: on sets the fan to 1 (moon), off sets it to 0 (auto)</li>
                 <li><b>status</b>, <b>Power on/off</b>: ignored</li>
             </ul>
         </dd>
     </dl>
     <p>Fan and mode can only be changed while the AC is on (refused otherwise, nothing sent). Mode commands are
-       checked again after 5 seconds, because a unit that doesn't support a mode changes back.</p>
+       checked again after 5 seconds, because a unit that doesn't support a mode changes back. Fan and night
+       commands are checked after 7 seconds, because the AC first just repeats the fan value it was sent.</p>
     <h3>Outputs</h3>
     <dl class="message-properties">
         <dt>payload <span class="property-type">object</span></dt>

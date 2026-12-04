@@ -85,7 +85,7 @@ The node's **Action** setting chooses what it does:
 
 Topics and values are case-insensitive. An invalid value is refused with an error, and **nothing is sent to the AC**.
 
-**While the AC is off,** fan and mode commands are refused (nothing is sent): on the tested unit, a fan change made while off is dropped a few seconds later, and a mode change switches the AC on. Turn it on first. Setpoint changes work while it's off.
+**While the AC is off,** fan and mode commands are refused (nothing is sent): on the tested unit a mode change switches the AC on, and fan changes while off haven't been confirmed to work yet. Turn it on first. Setpoint changes work while it's off.
 
 ### Fan speeds
 The values match the fan keys on the wall panel:
@@ -97,7 +97,11 @@ The values match the fan keys on the wall panel:
 | `2`   | one fan  | medium speed                                                                                                                                                                         |
 | `3`   | two fans | maximum speed                                                                                                                                                                        |
 
-(From the unit's manual and a test on a Compact i16VSD SMART. Fan `1` is the panel's "night" setting; it's not the same as the `night` command.)
+(From the unit's manual and tests on a Compact i16VSD SMART.) The fan setting is kept when the AC is switched off and on.
+
+**Night mode is the moon setting:** `night on` sets the fan to `1`, and `night off` sets it to `0` (AUTO), not back to the speed it had before.
+
+The output's `fan` uses the same numbers as the commands, so what you send is what you read back. (On Wi-Fi firmware 20.0.0 the AC's own status field reports `1` and `2` the other way round; the node swaps them back. `raw.fs` shows the AC's value.)
 
 ### Output
 When a command is confirmed (or a status read succeeds), the node sends the message on with:
@@ -168,7 +172,7 @@ The node doesn't poll the AC: the status line shows the result of the latest com
 1. **Queue.** Commands to one AC run one at a time, in the order they arrive. Each must finish within **25 seconds** of arriving. At most 10 can wait; more are refused at once (`too many queued AC commands`): that usually means a flow is looping.
 2. **Look up.** The node reads the AC's status. If the unit would ignore the command (heating or cooling disabled, hotel mode limiting the setpoint, or a fan or mode change while the AC is off), it's refused here and nothing is sent.
 3. **Send** the command.
-4. **Wait 2 seconds** for the AC to apply it.
+4. **Wait 2 seconds** for the AC to apply it, or **7 seconds for fan and night commands**: for a few seconds after a fan change the AC just repeats the value it was sent, before showing the real one.
 5. **Verify.** Read the status back. If it shows the new setting, the node outputs the status. If not, the command is resent once; if it still doesn't show, the node reports `… not confirmed: AC shows …`.
 6. **Mode only: check it holds.** A unit that doesn't support a mode shows it at first and changes back a few seconds later, so mode commands are read once more after 5 seconds. If the mode changed back, the node reports `… not confirmed: AC changed back, shows …`.
 
@@ -178,7 +182,7 @@ A request the AC doesn't answer (4-second timeout) is retried after 2, 4 and 8 s
 |---|---|
 | Status read | under 0.1 s |
 | Command (send, wait, verify) | about 2.5 s |
-| Mode command (with the second check) | about 8 s |
+| Fan or night command, or mode command (with the second check) | about 8 s |
 | Command that needed resending | 5–7 s |
 | AC unreachable | gives up after about 18 s; never more than 25 s |
 
@@ -262,7 +266,6 @@ Each AC needs its own **velair-unit** configuration node. The simplest way:
 - **Room temperature** is reported in whole °C only (the wall panel shows tenths; the API doesn't).
 - **Modes depend on the unit.** The wall panel only switches between heating and cooling. The node accepts the modes the official app offers (`cooling`, `heating`, `auto`, `fanonly`), but the tested Compact i16VSD changes back from `fanonly` within seconds (reported as not confirmed). There's no dehumidification mode, as in the app; if the unit is in that mode, the status shows `dehumidification`.
 - **No schedules.** The unit's built-in weekly schedule isn't supported; use Node-RED to schedule commands instead.
-- **Switching the AC off sets its fan to speed 1** on the tested unit, and speed 1 shifts the setpoint by itself (see [fan speeds](#fan-speeds)). Set the fan again after switching on if it matters.
 - **The status doesn't say whether the compressor is running.** While the unit was heating (sun symbol on, warm air), nothing in its status changed; it only reports the mode and setpoint.
 - **Hotel mode** limits the setpoint (heating 16–24 °C, cooling 22–28 °C), and a unit can be configured not to heat or not to cool. The node refuses commands these settings would block.
 - **No polling.** The node only talks to the AC when it gets a message.
