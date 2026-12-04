@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2
+## 0.1.2 (2026-12-03)
 - Fan commands are allowed while the AC is off. Tested on a real unit: fan 3 sent while off was kept, and the panel showed it when the AC was switched on. Mode commands are still refused while off, because they switch the AC on.
 
 ## 0.1.1

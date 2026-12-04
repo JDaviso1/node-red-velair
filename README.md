@@ -29,7 +29,7 @@ Node-RED nodes to control **UFLEX Velair** smart air conditioners over the local
 - **An example flow** with link nodes for your other flows and HTTP endpoints for phone shortcuts and scripts.
 
 ## Requirements and tested units
-- Node-RED 3.0 or later, Node.js 18 or later.
+- Node-RED 3.0 or later, Node.js 18 or later. Tested with Node-RED 4 (automated tests, Node.js 18–24) and Node-RED 5.0 (daily use on a Raspberry Pi); Node-RED 3 hasn't been tried.
 - A Velair air conditioner with the Velair Wi-Fi module, already set up on your Wi-Fi with the official Velair app.
 
 | Model | Wi-Fi firmware | Result |
