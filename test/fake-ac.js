@@ -181,7 +181,8 @@ class FakeAC {
     }
 
     notFound(res, url) {
-        res.writeHead(404, { "Content-Type": "text/html" });
+        // Plain text, so the echoed path can't be read as HTML (the real unit sends HTML).
+        res.writeHead(404, { "Content-Type": "text/plain" });
         res.end("Not found: " + url);
     }
 }
