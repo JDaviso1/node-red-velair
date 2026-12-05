@@ -1,0 +1,47 @@
+name: My AC works (or doesn't)
+description: Tell us which Velair model and firmware you tried, so the tested-units table can grow.
+title: "Unit report: <model>, firmware <version>"
+labels: ["unit report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying the nodes! **Please don't post your AC's serial number or IP address**: they aren't needed here.
+  - type: input
+    id: model
+    attributes:
+      label: AC model
+      description: As printed on the unit or in its manual.
+      placeholder: e.g. Compact i16VSD SMART, Generation II
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Wi-Fi firmware
+      description: The `firmware` field of the node's output.
+      placeholder: e.g. 20.0.0
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Node-RED and Node.js versions
+      placeholder: e.g. Node-RED 4.1, Node.js 20
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What worked?
+      description: Tick everything you tried and saw take effect on the AC.
+      options:
+        - label: Status read
+        - label: Power on / off
+        - label: Mode (cooling, heating, auto)
+        - label: Setpoint
+        - label: Fan speed (the panel matched the value sent)
+        - label: Night mode
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything that didn't work, or behaved oddly
+      description: Error messages, "not confirmed" replies, anything the wall panel showed differently.

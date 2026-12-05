@@ -1,5 +1,7 @@
 # @jdaviso1/node-red-velair
 
+[![npm](https://img.shields.io/npm/v/@jdaviso1/node-red-velair)](https://www.npmjs.com/package/@jdaviso1/node-red-velair) [![tests](https://github.com/JDaviso1/node-red-velair/actions/workflows/test.yml/badge.svg)](https://github.com/JDaviso1/node-red-velair/actions/workflows/test.yml)
+
 Node-RED nodes to control **UFLEX Velair** smart air conditioners over the local network, through the HTTP API of their Wi-Fi module. Turn the AC on and off, set the mode, temperature, fan speed and night mode, and read its status, all from your own flows.
 
 > **Unofficial.** This project is not affiliated with, endorsed by, or supported by UFLEX or Innova Energie. The unit's local API is undocumented and could change with a firmware update. Use at your own risk.
@@ -36,7 +38,7 @@ Node-RED nodes to control **UFLEX Velair** smart air conditioners over the local
 |---|---|---|
 | Compact i16VSD SMART, Generation II | 20.0.0 | works |
 
-Using another model or firmware? Please [open an issue](https://github.com/JDaviso1/node-red-velair/issues) saying whether it works, so this table can grow. The firmware version is the `firmware` field of the node's output.
+Using another model or firmware? Please [send a unit report](https://github.com/JDaviso1/node-red-velair/issues/new?template=1-unit-report.yml) saying whether it works, so this table can grow. The firmware version is the `firmware` field of the node's output.
 
 ## Install
 In Node-RED: **Menu → Manage palette → Install**, search for `velair`, and install `@jdaviso1/node-red-velair`.

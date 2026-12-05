@@ -1,0 +1,33 @@
+name: Bug report
+description: Something in the nodes or the example flow doesn't work as described.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please remove your AC's serial number and IP address** from anything you paste (the node's output includes both).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you sent (topic and payload, or the HTTP request), and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What came back
+      description: The error message, `msg.velairError`, or the node's status text under the node.
+      render: text
+  - type: input
+    id: setup
+    attributes:
+      label: Versions
+      description: This module, Node-RED, Node.js, and the AC's Wi-Fi firmware.
+      placeholder: e.g. 0.1.2, Node-RED 4.1, Node.js 20, firmware 20.0.0
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: AC model
